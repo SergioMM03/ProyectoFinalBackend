@@ -1,59 +1,296 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# La Cuponera — Backend API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Backend RESTful para **La Cuponera**, una plataforma de cupones y descuentos estilo Groupon. Desarrollado con **Laravel 12**, autenticación por tokens con **Laravel Sanctum** y control de roles/permisos con **Spatie Laravel Permission**.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Stack Tecnológico
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Capa | Tecnología |
+|------|-----------|
+| Framework | Laravel 12 |
+| PHP | 8.2+ |
+| Autenticación | Laravel Sanctum 4 (tokens) |
+| Roles y Permisos | Spatie Laravel Permission 6 |
+| Testing | PestPHP 4 |
+| Base de datos | SQLite (local) / MySQL (producción) |
+| Servidor local | Laravel Herd |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Roles del Sistema
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+| Rol | Descripción |
+|-----|-------------|
+| `admin` | Acceso total. Gestiona categorías, empresas, ofertas y cupones |
+| `empresa` | Gestiona sus propias ofertas y canjea cupones de sus clientes |
+| `cliente` | Consulta ofertas públicas y compra cupones |
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-## Laravel Sponsors
+## Instalación
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+### Requisitos previos
+- PHP 8.2+
+- Composer
+- Laravel Herd (o `php artisan serve`)
 
-### Premium Partners
+### Pasos
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+```bash
+# 1. Clonar el repositorio
+git clone <url-del-repositorio>
+cd la_cuponer_backend-main
 
-## Contributing
+# 2. Instalar dependencias
+composer install
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+# 3. Configurar entorno
+cp .env.example .env
+php artisan key:generate
 
-## Code of Conduct
+# 4. Crear base de datos SQLite
+touch database/database.sqlite
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+# 5. Ejecutar migraciones y seeders
+php artisan migrate --seed
 
-## Security Vulnerabilities
+# 6. Iniciar servidor
+php artisan serve
+# Con Herd: http://la_cuponer_backend-main.test
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Datos de prueba (seeders)
 
-## License
+El seeder crea automáticamente:
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Usuario | Email | Contraseña | Rol |
+|---------|-------|-----------|-----|
+| Administrador | `admin@cuponera.com` | `password123` | admin |
+| Cliente Demo | `cliente@cuponera.com` | `password123` | cliente |
+
+Además genera: **5 categorías**, **15 empresas** y **60 ofertas aprobadas**.
+
+Para crear un usuario empresa en local:
+
+```bash
+php artisan tinker
+```
+```php
+$user = \App\Models\User::create([
+    'name'     => 'Empresa Demo',
+    'email'    => 'empresa@cuponera.com',
+    'password' => bcrypt('password123'),
+    'role'     => 'empresa'
+]);
+$user->assignRole('empresa');
+\App\Models\Company::first()->update(['user_id' => $user->id]);
+```
+
+---
+
+## Estructura del Proyecto
+
+```
+app/
+├── Http/
+│   ├── Controllers/Api/
+│   │   ├── AuthController.php             # register, login, me, logout, changePassword
+│   │   ├── OfferController.php            # Ofertas públicas
+│   │   ├── PurchaseController.php         # Compra de cupones (cliente)
+│   │   ├── CouponController.php           # Mis cupones (cliente)
+│   │   └── Admin/
+│   │       ├── AdminCategoryController.php
+│   │       ├── AdminCompanyController.php
+│   │       ├── AdminOfferController.php   # + aprobar/rechazar + empresa
+│   │       ├── AdminClientController.php
+│   │       └── AdminCouponController.php  # + canjear
+│   ├── Requests/                          # Validaciones (RegisterRequest, etc.)
+│   └── Resources/                         # Transformación JSON (UserResource, etc.)
+├── Models/
+│   ├── User.php       Company.php         Category.php
+│   ├── Client.php     Offer.php           Purchase.php     Coupon.php
+└── Policies/                              # Autorización por recurso
+database/
+├── migrations/        seeders/            factories/
+tests/
+├── Feature/           Unit/
+```
+
+---
+
+## API Reference
+
+**Base URL:** `http://la_cuponer_backend-main.test/api`
+
+Todos los requests deben incluir:
+```
+Accept: application/json
+```
+
+Las rutas protegidas requieren:
+```
+Authorization: Bearer {token}
+```
+
+---
+
+### 🔓 Rutas Públicas
+
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| `POST` | `/register` | Registrar nuevo cliente |
+| `POST` | `/login` | Iniciar sesión |
+| `GET` | `/offers` | Listar ofertas aprobadas y vigentes |
+
+**POST `/register`**
+```json
+{
+    "first_name": "Juan",
+    "last_name":  "Pérez",
+    "email":      "juan@email.com",
+    "password":   "password123",
+    "phone":      "76001234",
+    "address":    "San Salvador",
+    "dui":        "123456789"
+}
+```
+
+**POST `/login`** — Respuesta:
+```json
+{
+    "user":  { "id": 1, "name": "Administrador", "role": "admin" },
+    "token": "1|abc123...",
+    "role":  "admin",
+    "roles": ["admin"]
+}
+```
+
+---
+
+### 🔒 Rutas Autenticadas (cualquier rol)
+
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| `GET` | `/me` | Perfil + roles + permisos |
+| `POST` | `/change-password` | Cambiar contraseña |
+| `POST` | `/logout` | Revocar token actual |
+
+---
+
+### 👤 Cliente (`role:cliente`)
+
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| `POST` | `/purchases` | Comprar cupón |
+| `GET` | `/my-coupons` | Mis cupones |
+
+**POST `/purchases`**
+```json
+{ "offer_id": 1, "quantity": 1 }
+```
+
+---
+
+### 🏢 Empresa (`role:empresa`)
+
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| `GET` | `/empresa/offers` | Mis ofertas |
+| `POST` | `/empresa/offers` | Crear oferta |
+| `PUT` | `/empresa/offers/{id}` | Actualizar oferta |
+| `GET` | `/empresa/coupons` | Cupones de mis ofertas |
+| `POST` | `/empresa/coupons/redeem` | Canjear cupón |
+
+**POST `/empresa/coupons/redeem`**
+```json
+{ "code": "EMP0011234567" }
+```
+
+---
+
+### ⚙️ Admin (`role:admin`)
+
+#### Categorías
+| `GET` `/admin/categories` | `POST` `/admin/categories` | `PUT` `/admin/categories/{id}` | `DELETE` `/admin/categories/{id}` |
+
+#### Empresas
+| `GET` `/admin/companies` | `GET` `/admin/companies/{id}` | `POST` `/admin/companies` | `PUT` `/admin/companies/{id}` | `DELETE` `/admin/companies/{id}` |
+
+#### Ofertas
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| `GET` | `/admin/offers` | Listar todas |
+| `GET` | `/admin/offers/{id}` | Ver detalle |
+| `POST` | `/admin/offers` | Crear |
+| `PUT` | `/admin/offers/{id}` | Actualizar |
+| `DELETE` | `/admin/offers/{id}` | Eliminar |
+| `PATCH` | `/admin/offers/{id}/approve` | ✅ Aprobar |
+| `PATCH` | `/admin/offers/{id}/reject` | ❌ Rechazar |
+
+#### Clientes (solo lectura)
+| `GET` `/admin/clients` | `GET` `/admin/clients/{id}` |
+
+#### Cupones
+| `GET` `/admin/coupons` | `POST` `/admin/coupons/redeem` |
+
+---
+
+## Flujo de Negocio
+
+```
+Empresa crea oferta  →  status: pending
+         ↓
+Admin aprueba        →  status: approved
+         ↓
+Cliente ve oferta en catálogo público
+         ↓
+Cliente compra cupón →  se genera código único (ej: EMP0011234567)
+         ↓
+Empresa/Admin canjean →  status: redeemed
+```
+
+---
+
+## Testing
+
+```bash
+# Ejecutar todos los tests
+php artisan test
+
+# Con descripción detallada
+php artisan test --testdox
+
+# Test específico
+php artisan test tests/Feature/AuthTest.php
+```
+
+Cobertura: autenticación, ofertas, compras, cupones, panel admin, policies y lógica de negocio.
+
+---
+
+## Seguridad
+
+- **Sanctum tokens:** cada sesión genera un token único revocable con `POST /logout`
+- **Middleware de roles:** `role:admin | role:empresa | role:cliente` protege cada grupo de rutas
+- **Policies Laravel:** autorización a nivel de recurso (OfferPolicy, PurchasePolicy, etc.)
+- **Gates personalizados:** `acceso-admin`, `gestionar-ofertas`, `aprobar-ofertas`, `canjear-cupon`, etc.
+- **Form Requests:** validación estricta en todos los endpoints de escritura
+
+---
+
+## Despliegue
+
+Backend en producción: `https://la-cuponer-backend-1.onrender.com`
+
+Variables de entorno para producción:
+```env
+APP_ENV=production
+APP_URL=https://tu-dominio.com
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_DATABASE=la_cuponera
+DB_USERNAME=root
+DB_PASSWORD=secret
+SANCTUM_STATEFUL_DOMAINS=tu-frontend.com
+```
